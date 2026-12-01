@@ -30,4 +30,4 @@ export type RecordFor<
 export type ScopeFor<
     Collection,
     Params extends UnwrapParamsForVField<Collection>,
-> = RecordFor<Collection, Params> & ScopeFunctions
+> = RecordFor<Collection, Params>[] & ScopeFunctions
