@@ -1,5 +1,5 @@
 import { useNuxtApp } from "#app"
-import { InternalError } from "../../types/errors"
+import { InternalError } from "../errors/internal"
 
 /**
  * get the cache object within the nuxt contexte

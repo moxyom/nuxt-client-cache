@@ -1,9 +1,12 @@
 import { isRef, type Ref } from "vue"
 import { createCacheContext, type CacheContext } from "."
-import type { CacheError } from "../../types/errors"
-import { asyncWatchEffect } from "../utils/async-reactivity"
-import { anyToCacheError, type ErrorMultiplexer } from "../utils/errors"
-import type { getCache } from "../utils/cache-provider"
+import {
+    anyToCacheError,
+    type ErrorMultiplexer,
+} from "../../errors/multiplexer"
+import type { CacheError } from "../../errors/internal"
+import { asyncWatchEffect } from "../async-reactivity"
+import type { getCache } from "../cache-provider"
 
 export const createWatchFunction = (
     cache: ReturnType<typeof getCache>,

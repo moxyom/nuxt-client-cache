@@ -1,6 +1,6 @@
-import { defineCollection } from "~/src/runtime/builder"
 import { vi } from "vitest"
 import { commentCollection } from "./comments"
+import { defineCollection } from "~/src/runtime/core/collections/builder"
 
 export interface Post {
     id: string

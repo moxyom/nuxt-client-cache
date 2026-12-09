@@ -1,20 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type {
-    ParamsFor,
-    ReturnTypeFor,
-    ScopeFunctions,
-    SearchFunction,
-} from "./collection"
+import type { ReturnTypeFor } from "../core/collections/records"
+import type { ScopeFunctions } from "../core/scopes/decoration"
+import type { SearchFunction } from "../core/searches"
+import type { VFieldsParams } from "../core/vfileds/inference"
 
 type UnwrapParamsForVField<Collection> = Collection extends {
     search: SearchFunction<any, infer _, infer VFields, infer _, any>
 }
-    ? ParamsFor<VFields>
+    ? VFieldsParams<VFields>
     : never
 
 export type RecordFor<
     Collection,
-    Params extends UnwrapParamsForVField<Collection>,
+    Params extends UnwrapParamsForVField<Collection> = never,
 > = Collection extends {
     search: SearchFunction<
         infer Schema,
@@ -27,7 +25,9 @@ export type RecordFor<
     ? ReturnTypeFor<Schema, VFields, Params, ValidationError>
     : never
 
+export type AnyScope = ScopeFunctions
+
 export type ScopeFor<
     Collection,
-    Params extends UnwrapParamsForVField<Collection>,
+    Params extends UnwrapParamsForVField<Collection> = never,
 > = RecordFor<Collection, Params>[] & ScopeFunctions

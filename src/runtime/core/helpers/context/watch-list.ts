@@ -1,10 +1,14 @@
 import { watchEffect, type Ref } from "vue"
 import { createCacheContext, type CacheContext } from "."
-import { asyncWatchEffect } from "../utils/async-reactivity"
-import { anyToCacheError, type ErrorMultiplexer } from "../utils/errors"
-import { CacheError } from "../../types/errors"
-import { stableStringify } from "../utils"
-import type { getCache } from "../utils/cache-provider"
+import type { CacheError } from "../../errors/internal"
+import { isCacheError } from "../../errors/internal"
+import {
+    anyToCacheError,
+    type ErrorMultiplexer,
+} from "../../errors/multiplexer"
+import type { getCache } from "../cache-provider"
+import { asyncWatchEffect } from "../async-reactivity"
+import { stableStringify } from ".."
 
 export interface WatchListParams<From, To> {
     from: Ref<From[]>
@@ -30,8 +34,9 @@ const clearCacheObject = (
 ) => {
     for (const entry of cache.values()) {
         entry.unwatch()
-        if (entry.content instanceof CacheError)
+        if (isCacheError(entry.content)) {
             multiplexer.unregister(entry.content)
+        }
     }
 }
 
@@ -69,8 +74,9 @@ export const createWatchListFunction = (
                     // fill list with old value
                     // if prev entry has throw an error,
                     // the error is still in multiplexer, nothing to do
-                    if (!(entry.content instanceof CacheError))
+                    if (!isCacheError(entry.content)) {
                         state.list[itemIndex] = entry.content.value
+                    }
 
                     continue
                 }
@@ -87,7 +93,7 @@ export const createWatchListFunction = (
                             valueRef = await params.map(item, subContext)
                         } catch (e: unknown) {
                             // prefix errors with the item
-                            const cacheError = anyToCacheError(e).prefixWith(
+                            const cacheError = anyToCacheError(e).prefix(
                                 String(item),
                             )
                             multiplexer.register(cacheError)

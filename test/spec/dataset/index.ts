@@ -1,8 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, afterEach, vi, type Mock } from "vitest"
-import { createStoreFromDefinitions } from "~/src/runtime/definitions"
-import type { CacheCollectionDefinition } from "~/src/runtime/types/definitions"
-import type { CacheCollectionStore } from "~/src/runtime/types/store"
+import {
+    collectionDefinitions,
+    type CacheCollectionDefinition,
+} from "~/src/runtime/core/collections/definition"
+import {
+    createCollectionStoreFrom,
+    type CacheCollectionStore,
+} from "~/src/runtime/core/collections/store"
 
 export interface DataSet<
     Collections,
@@ -21,7 +26,7 @@ const mockState: {
 
 // mock cache provider
 // according to mockState
-vi.mock("~/src/runtime/core/utils/cache-provider", () => {
+vi.mock("~/src/runtime/core/helpers/cache-provider.ts", () => {
     return {
         getCache: () => {
             return {
@@ -44,7 +49,10 @@ export const useDataset = <
 
     beforeEach(() => {
         // clone collection definition aka create a cache
-        const clonedCache = createStoreFromDefinitions(fixture.definitions)
+        const clonedCache: Record<string, CacheCollectionStore<unknown>> = {}
+        for (const [name, definition] of Object.entries(fixture.definitions)) {
+            clonedCache[name] = createCollectionStoreFrom(definition)
+        }
 
         // register it for cache-provider to be mocked
         mockState.cache = clonedCache

@@ -1,20 +1,18 @@
 import type { Ref } from "vue"
 import { createWatchFunction } from "./watch"
 import { createWatchListFunction, type WatchListParams } from "./watch-list"
-import type {
-    CacheCollectionStore,
-    CacheScopeStore,
-    CacheSearchStore,
-    CacheVFieldStore,
-} from "../../types/store"
 import {
     createGetCollectionStoreFunction,
     createGetScopeStoreFunction,
     createGetSearchStoreFunction,
     createGetVFieldStoreFunction,
 } from "./store-helpers"
-import type { getCache } from "../utils/cache-provider"
-import type { ErrorMultiplexer } from "../utils/errors"
+import type { CacheCollectionStore } from "../../collections/store"
+import type { CacheScopeStore } from "../../scopes/store"
+import type { CacheSearchStore } from "../../searches/store"
+import type { CacheVFieldStore } from "../../vfileds/store"
+import type { getCache } from "../cache-provider"
+import type { ErrorMultiplexer } from "../../errors/multiplexer"
 
 export interface CacheContext {
     /**

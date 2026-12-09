@@ -1,10 +1,12 @@
 import { mocked as userMocked, userCollection } from "./users"
 import { mocked as postMocked, postCollection } from "./posts"
 import { mocked as commentMocked, commentCollection } from "./comments"
-import type { CacheCollectionDefinition } from "~/src/runtime/types/definitions"
-import { collectionDefinitions } from "~/src/runtime/definitions"
+import {
+    collectionDefinitions,
+    type CacheCollectionDefinition,
+} from "~/src/runtime/core/collections/definition"
 
-// empty collectionDefinitions for othe@r
+// empty collectionDefinitions for other
 const datasetDefinition: Record<string, CacheCollectionDefinition<unknown>> = {}
 Object.keys(collectionDefinitions).forEach((key) => {
     datasetDefinition[key] = collectionDefinitions[key]!

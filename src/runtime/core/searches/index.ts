@@ -1,18 +1,74 @@
-import { computed, ref, type Ref, type ShallowRef } from "vue"
-import { InternalError, NotFoundError } from "../../types/errors"
-import { paramsToSearchParamsAndExtras, withify } from "../utils"
+import { computed, ref, shallowRef, type Ref, type ShallowRef } from "vue"
+import type { SearchParams } from "./inference"
+import type { ReturnTypeFor } from "../collections/records"
+import type { MoxCacheError } from "../errors/public"
+import { getCache } from "../helpers/cache-provider"
+import { anyToCacheError, createErrorMultiplexer } from "../errors/multiplexer"
+import { createCacheContext, type CacheContext } from "../helpers/context"
 import {
-    anyToCacheError,
-    createErrorMultiplexer,
-    safeExecuteProvidedFunction,
-} from "../utils/errors"
-import { getIdFor } from "./custom-searches"
-import { handleProvides } from "../storage/provides"
-import { store } from "../storage"
-import { decorateRecord } from "../editables"
+    paramsToSearchParamsAndExtras,
+    stableStringify,
+    withify,
+} from "../helpers"
+import { InternalError, NotFoundError } from "../errors/internal"
+import { safeExecuteProvidedFunction } from "../errors/safe-execution"
+import { handleProvides, store } from "../records/store"
+import { decorateRecord } from "../records/decoration"
 import { applyVField } from "../vfileds"
-import { createCacheContext, type CacheContext } from "../context"
-import { getCache } from "../utils/cache-provider"
+
+export type SearchFunction<
+    Schema,
+    Searches,
+    VFields,
+    IdField extends string,
+    ValidationError,
+> = <const Params extends SearchParams<Searches, VFields, IdField>>(
+    p: Params,
+) => Promise<
+    Ref<ReturnTypeFor<Schema, VFields, Params, ValidationError> | MoxCacheError>
+>
+
+export const createSearchFunction = (collectionName: string) => {
+    return async (params: Record<string, unknown>) => {
+        const cache = getCache()
+        const errorMultiplexer = createErrorMultiplexer()
+        const ctx = createCacheContext(cache, errorMultiplexer)
+
+        const finalObject: Ref<Record<string, unknown> | null> = ref(null)
+
+        try {
+            const { searchParams, extras } = paramsToSearchParamsAndExtras(
+                ctx,
+                collectionName,
+                params,
+            )
+
+            await search(
+                ctx,
+                collectionName,
+                searchParams,
+                extras,
+                (value) => (finalObject.value = value),
+            )
+        } catch (e: unknown) {
+            errorMultiplexer.register(anyToCacheError(e))
+        }
+
+        return computed(() => {
+            const error = errorMultiplexer.errorRef.value
+            if (error) return error
+
+            const finalObjectValue = finalObject.value
+            if (finalObjectValue === null) {
+                return new InternalError(
+                    "final object must not be null when no error registered",
+                )
+            }
+
+            return finalObjectValue
+        })
+    }
+}
 
 export const search = async (
     ctx: CacheContext,
@@ -41,11 +97,12 @@ export const search = async (
         // getIdFor is mandatory not null at first (NotFoundError throwned)
         // then the search params to id association have been
         // set to null, mandatory by a record unstored
-        if (id === null)
+        if (id === null) {
             throw new NotFoundError(
                 `record from collection ${collectionName} searched with ` +
                     `by ${JSON.stringify(searchParams)} have been unstored`,
             )
+        }
 
         // try get the record from the store
         let storedRecord = collectionStore.index.get(id)
@@ -115,44 +172,61 @@ export const search = async (
     })
 }
 
-export const createSearchFunction = (collectionName: string) => {
-    return async (params: Record<string, unknown>) => {
-        const cache = getCache()
-        const errorMultiplexer = createErrorMultiplexer()
-        const ctx = createCacheContext(cache, errorMultiplexer)
+/**
+ * find the id of the record search by the *search method*
+ * @param ctx cache context
+ * @param collectionName the collection name
+ * @param searchMethod the search method name
+ * @param searchParams an object consisting of the search params
+ * @param extras an object with *withified* vfields key representing the associations needed at the end
+ * @returns the id of the record
+ * @throws CacheError if something went wrong
+ */
+export const getIdFor = async (
+    ctx: CacheContext,
+    collectionName: string,
+    searchMethod: string,
+    searchParams: object,
+    extras: object,
+) => {
+    const { collectionStore, searchStore } = ctx.getSearchStore(
+        collectionName,
+        searchMethod,
+    )
 
-        const finalObject: Ref<Record<string, unknown> | null> = ref(null)
+    // get a string representation of the search
+    // params, to be able to cache the result
+    const paramsKey = stableStringify(searchParams)
 
-        try {
-            const { searchParams, extras } = paramsToSearchParamsAndExtras(
-                ctx,
-                collectionName,
-                params,
-            )
-
-            await search(
-                ctx,
-                collectionName,
-                searchParams,
-                extras,
-                (value) => (finalObject.value = value),
-            )
-        } catch (e: unknown) {
-            errorMultiplexer.register(anyToCacheError(e))
-        }
-
-        return computed(() => {
-            const error = errorMultiplexer.errorRef.value
-            if (error) return error
-
-            const finalObjectValue = finalObject.value
-            if (finalObjectValue === null) {
-                return new InternalError(
-                    "final object must not be null when no error registered",
-                )
-            }
-
-            return finalObjectValue
-        })
+    // if search params already exists
+    // in cache, return the cached id
+    const result = searchStore.index.get(paramsKey)
+    if (result) {
+        return result
     }
+
+    // call provided search function
+    const ress = await safeExecuteProvidedFunction(
+        ctx,
+        collectionName,
+        `search by ${searchMethod}`,
+        () => searchStore.search(searchParams, extras),
+    )
+
+    if (!ress)
+        throw new NotFoundError(
+            `unable to find ${collectionName} record (searching by ${searchMethod})`,
+        )
+
+    // store returned records
+    if (ress.provides) handleProvides(ctx, ress.provides)
+    store(ctx, collectionName, ress.record)
+
+    // store params to id association
+    const searchedRecordId = (ress.record as Record<string, string>)[
+        collectionStore.idField
+    ]!
+    const idRef = shallowRef<string | null>(searchedRecordId)
+    searchStore.index.set(paramsKey, idRef)
+    return idRef
 }

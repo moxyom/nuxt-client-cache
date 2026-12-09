@@ -59,5 +59,11 @@
         "typescript": "~5.9.3",
         "vitest": "^4.0.17",
         "vue-tsc": "^3.2.2"
+    },
+    "allowScripts": {
+        "esbuild@0.25.12": true,
+        "esbuild@0.28.2": true,
+        "fsevents@2.3.3": true,
+        "unrs-resolver@1.11.1": true
     }
 }

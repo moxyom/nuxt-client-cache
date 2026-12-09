@@ -1,6 +1,6 @@
+import type { CacheContext } from "../helpers/context"
 import { scopeAccess } from "../scopes"
 import { search } from "../searches"
-import type { CacheContext } from "../context"
 
 export const applyVField = async <Schema>(
     ctx: CacheContext,

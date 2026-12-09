@@ -1,5 +1,7 @@
-import { InternalError } from "../../types/errors"
-import type { CacheContext } from "../context"
+import { InternalError } from "../errors/internal"
+import type { CacheContext } from "./context"
+
+export type ProvidesRecord = Record<string, object[]>
 
 /**
  * stringify with keys sorted, to compare serialization
