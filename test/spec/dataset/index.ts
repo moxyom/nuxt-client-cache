@@ -1,9 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, afterEach, vi, type Mock } from "vitest"
-import {
-    collectionDefinitions,
-    type CacheCollectionDefinition,
-} from "~/src/runtime/core/collections/definition"
+import type { CacheCollectionDefinition } from "~/src/runtime/core/collections/definition"
 import {
     createCollectionStoreFrom,
     type CacheCollectionStore,
