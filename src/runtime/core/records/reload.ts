@@ -16,7 +16,6 @@ export const createReloadFunction = (collectionName: string, id: string) => {
             const { collectionStore } = ctx.getCollectionStore(collectionName)
             const ress = await safeExecuteProvidedFunction(
                 ctx,
-                collectionName,
                 "search by id",
                 () => collectionStore.fetch({ id }, {}),
             )
@@ -26,8 +25,8 @@ export const createReloadFunction = (collectionName: string, id: string) => {
                 return new NotFoundError("record not found when reloading")
             }
 
-            if (ress.provides) handleProvides(ctx, ress.provides)
-            store(ctx, collectionName, ress.record)
+            if (ress.provides) await handleProvides(ctx, ress.provides)
+            await store(ctx, collectionName, ress.record)
 
             return true
         } catch (e) {

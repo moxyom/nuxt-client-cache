@@ -280,7 +280,6 @@ class CollectionBuilder<
             }
         } else {
             throw new ConfigurationError(
-                this.collectionName,
                 `wrong configuration of virtualFields ${name}`,
             )
         }

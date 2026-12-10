@@ -1,7 +1,7 @@
 import type { ProvidesRecord } from "../helpers"
 import type { CacheScopeDefinition } from "../scopes/store"
 import type { CacheSearchDefinition } from "../searches/store"
-import type { CacheVFieldDefinition } from "../vfileds/store"
+import type { CacheVFieldDefinition } from "../vfields/store"
 
 export interface CacheCollectionDefinition<Schema> {
     fetch: (

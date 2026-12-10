@@ -2,7 +2,7 @@
 import type { ReturnTypeFor } from "../core/collections/records"
 import type { ScopeFunctions } from "../core/scopes/decoration"
 import type { SearchFunction } from "../core/searches"
-import type { VFieldsParams } from "../core/vfileds/inference"
+import type { VFieldsParams } from "../core/vfields/inference"
 
 type UnwrapParamsForVField<Collection> = Collection extends {
     search: SearchFunction<any, infer _, infer VFields, infer _, any>

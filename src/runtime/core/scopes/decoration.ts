@@ -21,28 +21,29 @@ export const decorateScope = <Schema>(
     const { scopeStore } = ctx.getScopeStore(collectionName, scopeName)
     const searchParamsStr = stableStringify(searchParams)
     const scopeEntry = scopeStore.perParams.get(searchParamsStr)
-    if (!scopeEntry)
+    if (!scopeEntry) {
         throw new InternalError(
-            `unable to find scope entry for collection ${collectionName} ` +
-                `scope ${scopeName} and params ${searchParamsStr} in decorateList`,
+            `unable to find scope entry for collection '"${collectionName}"' ` +
+                `scope '${scopeName}' and params ${searchParamsStr} in decorateList`,
         )
+    }
 
     Object.assign(list, {
         status: () => scopeEntry.status,
         fetchNext: async (n: number) => {
             if (scopeEntry.status.value != "incomplete") return
-            if (!scopeStore.fetchRange)
+            if (!scopeStore.fetchRange) {
                 throw new InternalError(
-                    `no fetchRange function for collection ${collectionName} ` +
-                        `scope ${scopeName} and search params ${searchParamsStr} ` +
+                    `no fetchRange function for collection '${collectionName}' ` +
+                        `scope '${scopeName}' and search params ${searchParamsStr} ` +
                         "while status is incomplete",
                 )
+            }
 
             scopeEntry.status.value = "loading"
             const idNumber = scopeEntry.ids.value.length
             const ress = await safeExecuteProvidedFunction(
                 ctx,
-                collectionName,
                 `search ${scopeName} scope ids`,
                 () => {
                     return scopeStore.fetchRange!(
@@ -59,7 +60,7 @@ export const decorateScope = <Schema>(
                 return
             }
 
-            if (ress.provides) handleProvides(ctx, ress.provides)
+            if (ress.provides) await handleProvides(ctx, ress.provides)
             scopeEntry.ids.value = [...scopeEntry.ids.value, ...ress.ids]
 
             if (ress.ids.length < n) scopeEntry.status.value = "incomplete"

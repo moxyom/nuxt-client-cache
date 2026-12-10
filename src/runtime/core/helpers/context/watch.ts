@@ -1,4 +1,4 @@
-import { isRef, type Ref } from "vue"
+import { isRef, type MaybeRef } from "vue"
 import { createCacheContext, type CacheContext } from "."
 import {
     anyToCacheError,
@@ -12,13 +12,14 @@ export const createWatchFunction = (
     cache: ReturnType<typeof getCache>,
     multiplexer: ErrorMultiplexer,
     cleanFunctions: (() => void)[],
+    prefix?: string,
 ) => {
     return async <T>(
-        ref: Ref<T> | T,
+        ref: MaybeRef<T>,
         onchange: (value: T, subContext: CacheContext) => Promise<void>,
     ) => {
         // create sub cache context passed to onchange callback
-        const subContext = createCacheContext(cache, multiplexer)
+        const subContext = createCacheContext(cache, multiplexer, prefix)
 
         // error catched at prev iteration of the watch effect
         let prevError: CacheError | null = null
@@ -34,6 +35,7 @@ export const createWatchFunction = (
                 await onchange(refValue, subContext)
             } catch (e: unknown) {
                 prevError = anyToCacheError(e)
+                if (prefix) prevError = prevError.prefix(prefix)
                 multiplexer.register(prevError)
             }
         })

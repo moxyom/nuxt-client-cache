@@ -1,7 +1,7 @@
 import { createScopeStoreFrom, type CacheScopeStore } from "../scopes/store"
 import { createSearchStoreFrom, type CacheSearchStore } from "../searches/store"
 import { DataStore } from "../helpers/data-store"
-import { createVFieldStoreFrom, type CacheVFieldStore } from "../vfileds/store"
+import { createVFieldStoreFrom, type CacheVFieldStore } from "../vfields/store"
 import type { CacheCollectionDefinition } from "./definition"
 
 export type CacheCollectionStore<Schema> = Omit<

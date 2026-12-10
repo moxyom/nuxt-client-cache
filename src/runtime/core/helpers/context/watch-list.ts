@@ -14,6 +14,7 @@ export interface WatchListParams<From, To> {
     from: Ref<From[]>
     onDone(newList: To[]): void
     map(item: From, subContext: CacheContext): Promise<Ref<To>>
+    errorPrefix?: { collection: string; field: string }
 }
 
 interface State<To> {
@@ -44,6 +45,7 @@ export const createWatchListFunction = (
     cache: ReturnType<typeof getCache>,
     multiplexer: ErrorMultiplexer,
     cleanFunctions: (() => void)[],
+    prefix?: string,
 ) => {
     return async <From, To>(params: WatchListParams<From, To>) => {
         const state: State<To> = {
@@ -81,54 +83,55 @@ export const createWatchListFunction = (
                     continue
                 }
 
-                promises.push(
-                    (async () => {
-                        const subContext = createCacheContext(
-                            cache,
-                            multiplexer,
-                        )
+                const compute = async () => {
+                    const subContext = createCacheContext(
+                        cache,
+                        multiplexer,
+                        prefix,
+                    )
 
-                        let valueRef: Ref<To>
-                        try {
-                            valueRef = await params.map(item, subContext)
-                        } catch (e: unknown) {
-                            // prefix errors with the item
-                            const cacheError = anyToCacheError(e).prefix(
-                                String(item),
-                            )
-                            multiplexer.register(cacheError)
-                            newCache.set(itemStr, {
-                                unwatch: subContext.clean,
-                                indexInList: itemIndex,
-                                content: cacheError,
-                            })
+                    let valueRef: Ref<To>
+                    try {
+                        valueRef = await params.map(item, subContext)
+                    } catch (e: unknown) {
+                        // prefix errors with the item
+                        let cacheError = anyToCacheError(e)
+                        if (prefix) cacheError = cacheError.prefix(prefix)
 
-                            return
-                        }
-
-                        // watch the ref returned by the map function
-                        const unwatchSetter = watchEffect(() => {
-                            const value = valueRef.value
-
-                            // if there is no entry yet, this is the first time the
-                            // value is constructed, so itemIndex is still correct
-                            // otherwise it can have change, so get it from the entry
-                            const entry = state.cache.get(itemStr)
-                            const index = entry ? entry.indexInList : itemIndex
-
-                            state.list[index] = value
-                        })
-
+                        multiplexer.register(cacheError)
                         newCache.set(itemStr, {
-                            unwatch: () => {
-                                unwatchSetter()
-                                subContext.clean()
-                            },
+                            unwatch: subContext.clean,
                             indexInList: itemIndex,
-                            content: valueRef,
+                            content: cacheError,
                         })
-                    })(),
-                )
+
+                        return
+                    }
+
+                    // watch the ref returned by the map function
+                    const unwatchSetter = watchEffect(() => {
+                        const value = valueRef.value
+
+                        // if there is no entry yet, this is the first time the
+                        // value is constructed, so itemIndex is still correct
+                        // otherwise it can have change, so get it from the entry
+                        const entry = state.cache.get(itemStr)
+                        const index = entry ? entry.indexInList : itemIndex
+
+                        state.list[index] = value
+                    })
+
+                    newCache.set(itemStr, {
+                        unwatch: () => {
+                            unwatchSetter()
+                            subContext.clean()
+                        },
+                        indexInList: itemIndex,
+                        content: valueRef,
+                    })
+                }
+
+                promises.push(compute())
             }
 
             await Promise.all(promises)

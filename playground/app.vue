@@ -1,10 +1,14 @@
 <template>
     <div>
-        <pre>{{ JSON.stringify(user, null, 4) }}</pre>
+        <pre>{{
+            JSON.stringify(user instanceof MoxCacheError ? user.message : user, null, 4)
+        }}</pre>
     </div>
 </template>
 
 <script setup>
+import { MoxCacheError } from "../dist/runtime/api/errors"
+
 const user = await userCollection.search({
     id: "u1",
     withPosts: {
@@ -31,7 +35,7 @@ if (import.meta.client) {
             img: { alt: "React atom", filename: "react.png" },
         })
 
-        postCollection.unstore("p1")
-    }, 2000)
+        commentCollection.unstore("c1")
+    }, 500)
 }
 </script>

@@ -20,7 +20,7 @@ export type Collection<
     ValidationError,
 > = {
     search: SearchFunction<Schema, Searches, VFields, IdField, ValidationError>
-    store(object: Schema): MoxCacheError | undefined
+    store(object: Schema): Promise<MoxCacheError | undefined>
     unstore(id: string): Error | undefined
     createEditable(
         defaultObject: Schema,

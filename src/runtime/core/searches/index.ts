@@ -14,7 +14,7 @@ import { InternalError, NotFoundError } from "../errors/internal"
 import { safeExecuteProvidedFunction } from "../errors/safe-execution"
 import { handleProvides, store } from "../records/store"
 import { decorateRecord } from "../records/decoration"
-import { applyVField } from "../vfileds"
+import { applyVField } from "../vfields"
 
 export type SearchFunction<
     Schema,
@@ -98,10 +98,7 @@ export const search = async (
         // then the search params to id association have been
         // set to null, mandatory by a record unstored
         if (id === null) {
-            throw new NotFoundError(
-                `record from collection ${collectionName} searched with ` +
-                    `by ${JSON.stringify(searchParams)} have been unstored`,
-            )
+            throw new NotFoundError("record have been unstored")
         }
 
         // try get the record from the store
@@ -112,19 +109,17 @@ export const search = async (
             // call provided search function
             const ress = await safeExecuteProvidedFunction(
                 ctx,
-                collectionName,
                 "search by id",
                 () => collectionStore.fetch({ id }, extras),
             )
 
-            if (!ress)
-                throw new NotFoundError(
-                    `unable to find ${collectionName} record (searching by id)`,
-                )
+            if (!ress) {
+                throw new NotFoundError("record not found (searching by 'id')")
+            }
 
             // store returned records
-            if (ress.provides) handleProvides(ctx, ress.provides)
-            storedRecord = store(ctx, collectionName, ress.record)
+            if (ress.provides) await handleProvides(ctx, ress.provides)
+            storedRecord = await store(ctx, collectionName, ress.record)
         }
 
         // storedRecord can now not be undefined
@@ -135,11 +130,9 @@ export const search = async (
 
         // watch with error handling record changes
         await idCtx.watch(recordRef, async (recordValue, recordCtx) => {
-            if (recordValue === null)
-                throw new NotFoundError(
-                    `record from collection ${collectionName} ` +
-                        "searched by id have been unstored",
-                )
+            if (recordValue === null) {
+                throw new NotFoundError("record have been unstored")
+            }
 
             const decoratedRecord = decorateRecord(
                 ctx,
@@ -208,19 +201,19 @@ export const getIdFor = async (
     // call provided search function
     const ress = await safeExecuteProvidedFunction(
         ctx,
-        collectionName,
         `search by ${searchMethod}`,
         () => searchStore.search(searchParams, extras),
     )
 
-    if (!ress)
+    if (!ress) {
         throw new NotFoundError(
-            `unable to find ${collectionName} record (searching by ${searchMethod})`,
+            `record not found (searching by '${searchMethod}')`,
         )
+    }
 
     // store returned records
-    if (ress.provides) handleProvides(ctx, ress.provides)
-    store(ctx, collectionName, ress.record)
+    if (ress.provides) await handleProvides(ctx, ress.provides)
+    await store(ctx, collectionName, ress.record)
 
     // store params to id association
     const searchedRecordId = (ress.record as Record<string, string>)[

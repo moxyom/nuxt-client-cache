@@ -41,21 +41,6 @@ export const stableParse = (str: string) => {
 }
 
 /**
- * check if the value is a promise
- * @param value the value to be checked
- * @returns boolean, true if the value is a promise
- */
-export const isPromiseLike = <T>(
-    value: T | PromiseLike<T>,
-): value is PromiseLike<T> => {
-    return (
-        value !== null &&
-        (typeof value === "object" || typeof value === "function") &&
-        typeof (value as PromiseLike<T>).then === "function"
-    )
-}
-
-/**
  * @param str the string to withify
  * @returns `str` withified
  */

@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, type Ref } from "vue"
-import type { VFieldsParams } from "../vfileds/inference"
+import type { VFieldsParams } from "../vfields/inference"
 import type { ReturnTypeFor } from "../collections/records"
 import { decorateScope, type ScopeFunctions } from "./decoration"
 import type { MoxCacheError } from "../errors/public"
@@ -76,6 +76,7 @@ export const scopeAccess = async (
     searchParams: Record<string, unknown>,
     extras: Record<string, unknown>,
     onDone: (object: Record<string, unknown>[]) => void,
+    errorPrefix?: { collection: string; field: string },
 ) => {
     const { collectionStore, scopeStore } = ctx.getScopeStore(
         collectionName,
@@ -91,18 +92,17 @@ export const scopeAccess = async (
 
         const ress = await safeExecuteProvidedFunction(
             ctx,
-            collectionName,
             `search ${scopeName} scope ids`,
             searchFn,
         )
 
-        if (!ress)
+        if (!ress) {
             throw new NotFoundError(
-                `unable to find ${collectionName} scope ${scopeName} ` +
-                    `(searching with ${searchParamsStr})`,
+                `records from scope '${scopeName}' not found (searching with '${searchParamsStr}')`,
             )
+        }
 
-        if (ress.provides) handleProvides(ctx, ress.provides)
+        if (ress.provides) await handleProvides(ctx, ress.provides)
 
         scopeEntry = {
             ids: shallowRef(ress.ids),
@@ -116,12 +116,12 @@ export const scopeAccess = async (
     await ctx.watch(scopeEntry!.status, async (status) => {
         if (status == "not-found")
             throw new NotFoundError(
-                `collection ${collectionName} scope ${scopeName} with ` +
-                    `params ${searchParamsStr} has returned a null value`,
+                `records from scope '${scopeName}' not found (searching with '${searchParamsStr}')`,
             )
     })
 
     await ctx.watchList({
+        errorPrefix,
         from: scopeEntry!.ids,
         onDone: (buildedList) => {
             const decoratedScope = decorateScope(

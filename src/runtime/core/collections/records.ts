@@ -1,6 +1,6 @@
 import type { ObjectFunctions } from "../records/decoration"
 import type { ScopeFunctions } from "../scopes/decoration"
-import type { VFieldEntry } from "../vfileds/inference"
+import type { VFieldEntry } from "../vfields/inference"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Overwrite<T, U> = Omit<T, keyof U> & U

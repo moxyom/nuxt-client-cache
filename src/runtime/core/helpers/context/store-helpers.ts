@@ -2,7 +2,7 @@ import type { CacheCollectionStore } from "../../collections/store"
 import { ConfigurationError } from "../../errors/internal"
 import type { CacheScopeStore } from "../../scopes/store"
 import type { CacheSearchStore } from "../../searches/store"
-import type { CacheVFieldStore } from "../../vfileds/store"
+import type { CacheVFieldStore } from "../../vfields/store"
 import type { getCache } from "../cache-provider"
 
 const getCollectionStore = <Schema>(
@@ -15,7 +15,7 @@ const getCollectionStore = <Schema>(
         }
     }
 
-    throw new ConfigurationError(name, `collection not found`)
+    throw new ConfigurationError(`'${name}'collection not found`)
 }
 
 export const createGetCollectionStoreFunction = (
@@ -39,8 +39,7 @@ export const createGetScopeStoreFunction = (
         }
 
         throw new ConfigurationError(
-            collectionName,
-            `scope ${scopeName} not found`,
+            `scope '${scopeName}' of collection'${collectionName}' not found`,
         )
     }
 }
@@ -60,8 +59,7 @@ export const createGetSearchStoreFunction = (
         }
 
         throw new ConfigurationError(
-            collectionName,
-            `search ${searchName} not found`,
+            `search '${searchName}' of collection'${collectionName}' not found`,
         )
     }
 }
@@ -80,8 +78,7 @@ export const createGetVFieldStoreFunction = (
         }
 
         throw new ConfigurationError(
-            collectionName,
-            `virtual field ${vFieldName} not found`,
+            `virtual field '${vFieldName}' of collection'${collectionName}' not found`,
         )
     }
 }

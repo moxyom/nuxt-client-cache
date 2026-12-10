@@ -7,12 +7,12 @@ import { safeExecuteProvidedFunction } from "../errors/safe-execution"
 import { stableParse, stableStringify, type ProvidesRecord } from "../helpers"
 
 export const createStoreFunction = <Schema>(collectionName: string) => {
-    return (record: Schema) => {
+    return async (record: Schema) => {
         try {
             const cache = getCache()
             const errorMultiplexer = createErrorMultiplexer()
             const ctx = createCacheContext(cache, errorMultiplexer)
-            store(ctx, collectionName, record)
+            await store(ctx, collectionName, record)
         } catch (e) {
             if (isCacheError(e)) return e
             throw e
@@ -20,7 +20,7 @@ export const createStoreFunction = <Schema>(collectionName: string) => {
     }
 }
 
-export const store = <Schema>(
+export const store = async <Schema>(
     ctx: CacheContext,
     collectionName: string,
     recordUnchecked: unknown,
@@ -30,14 +30,11 @@ export const store = <Schema>(
 
     const { collectionStore } = ctx.getCollectionStore<Schema>(collectionName)
 
-    const errors = safeExecuteProvidedFunction(
-        ctx,
-        collectionName,
-        "validate",
-        () => collectionStore.validationFunction(recordUnchecked),
+    const errors = await safeExecuteProvidedFunction(ctx, "validate", () =>
+        collectionStore.validationFunction(recordUnchecked),
     )
 
-    if (errors !== null) throw new ValidationError(collectionName, errors)
+    if (errors !== null) throw new ValidationError(errors)
     const record = recordUnchecked as Schema
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -73,10 +70,13 @@ export const store = <Schema>(
     return recordRef
 }
 
-export const handleProvides = (ctx: CacheContext, provides: ProvidesRecord) => {
+export const handleProvides = async (
+    ctx: CacheContext,
+    provides: ProvidesRecord,
+) => {
     for (const [collectionName, objects] of Object.entries(provides)) {
         for (const object of objects) {
-            store(ctx, collectionName, object)
+            await store(ctx, collectionName, object)
         }
     }
 }

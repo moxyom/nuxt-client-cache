@@ -1,4 +1,4 @@
-import type { VFieldsParams } from "../vfileds/inference"
+import type { VFieldsParams } from "../vfields/inference"
 
 /**
  * regroupe both **params for virtual fields** and
