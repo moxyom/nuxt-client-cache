@@ -63,8 +63,8 @@ export const decorateScope = <Schema>(
             if (ress.provides) await handleProvides(ctx, ress.provides)
             scopeEntry.ids.value = [...scopeEntry.ids.value, ...ress.ids]
 
-            if (ress.ids.length < n) scopeEntry.status.value = "incomplete"
-            else scopeEntry.status.value = "complete"
+            if (ress.ids.length < n) scopeEntry.status.value = "complete"
+            else scopeEntry.status.value = "incomplete"
         },
     })
 
