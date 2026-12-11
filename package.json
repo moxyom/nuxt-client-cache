@@ -15,7 +15,7 @@
         },
         "./errors": {
             "types": "./dist/runtime/api/errors.d.ts",
-            "import": "./dist/runtime/api/errors.mjs"
+            "import": "./dist/runtime/api/errors.js"
         },
         "./records": {
             "types": "./dist/runtime/api/records.d.ts"
