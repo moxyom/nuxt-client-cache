@@ -12,14 +12,14 @@ export const createWatchFunction = (
     cache: ReturnType<typeof getCache>,
     multiplexer: ErrorMultiplexer,
     cleanFunctions: (() => void)[],
-    prefix?: string,
+    sufix?: string,
 ) => {
     return async <T>(
         ref: MaybeRef<T>,
         onchange: (value: T, subContext: CacheContext) => Promise<void>,
     ) => {
         // create sub cache context passed to onchange callback
-        const subContext = createCacheContext(cache, multiplexer, prefix)
+        const subContext = createCacheContext(cache, multiplexer, sufix)
 
         // error catched at prev iteration of the watch effect
         let prevError: CacheError | null = null
@@ -35,7 +35,7 @@ export const createWatchFunction = (
                 await onchange(refValue, subContext)
             } catch (e: unknown) {
                 prevError = anyToCacheError(e)
-                if (prefix) prevError = prevError.prefix(prefix)
+                if (sufix) prevError = prevError.sufix(sufix)
                 multiplexer.register(prevError)
             }
         })

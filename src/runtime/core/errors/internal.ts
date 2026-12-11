@@ -8,12 +8,12 @@ import {
 } from "./public"
 
 export interface ErrorPackageProps {
-    prefix(field: string): CacheError
+    sufix(field: string): CacheError
     readonly priority: number
 }
 
-export const prefixPath = (path: string, prefix: string) => {
-    return path != "self" ? `${prefix}.${path}` : prefix
+export const sufixPath = (path: string, sufix: string) => {
+    return path != "self" ? `${path}.${sufix}` : sufix
 }
 
 export class ValidationError<T>
@@ -21,8 +21,8 @@ export class ValidationError<T>
     implements ErrorPackageProps
 {
     priority = 0
-    prefix(prefix: string) {
-        return new ValidationError(this.data, prefixPath(this.path, prefix))
+    sufix(sufix: string) {
+        return new ValidationError(this.data, sufixPath(this.path, sufix))
     }
 }
 
@@ -31,11 +31,8 @@ export class NotFoundError
     implements ErrorPackageProps
 {
     priority = 1
-    prefix(prefix: string) {
-        return new NotFoundError(
-            this.explanation,
-            prefixPath(this.path, prefix),
-        )
+    sufix(sufix: string) {
+        return new NotFoundError(this.explanation, sufixPath(this.path, sufix))
     }
 }
 
@@ -44,11 +41,11 @@ export class UnexpectedReturnTypeError
     implements ErrorPackageProps
 {
     priority = 2
-    prefix(prefix: string) {
+    sufix(sufix: string) {
         return new UnexpectedReturnTypeError(
             this.providedFunction,
             this.explanation,
-            prefixPath(this.path, prefix),
+            sufixPath(this.path, sufix),
         )
     }
 }
@@ -58,10 +55,10 @@ export class ConfigurationError
     implements ErrorPackageProps
 {
     priority = 3
-    prefix(prefix: string) {
+    sufix(sufix: string) {
         return new ConfigurationError(
             this.explanation,
-            prefixPath(this.path, prefix),
+            sufixPath(this.path, sufix),
         )
     }
 }
@@ -71,20 +68,17 @@ export class InternalError
     implements ErrorPackageProps
 {
     priority = 4
-    prefix(prefix: string) {
-        return new InternalError(
-            this.explanation,
-            prefixPath(this.path, prefix),
-        )
+    sufix(sufix: string) {
+        return new InternalError(this.explanation, sufixPath(this.path, sufix))
     }
 }
 
-// do like MoxCacheError implements Prefixable. Like every
+// do like MoxCacheError implements Sufixable. Like every
 // errors will be created with classes below
 export type CacheError = MoxCacheError & ErrorPackageProps
 export const isCacheError = (
     object: unknown,
 ): object is CacheError & ErrorPackageProps => {
     if (!(object instanceof MoxCacheError)) return false
-    return "prefix" in object
+    return "sufix" in object
 }

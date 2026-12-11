@@ -18,10 +18,10 @@ export const applyVField = async <Schema>(
         ;(record as Record<string, unknown>)[vFieldName] = vFieldValue
     }
 
-    await ctx.prefixSubErrorsWith(vFieldName, async (prefixedCtx) => {
+    await ctx.sufixSubErrorsWith(vFieldName, async (sufixedCtx) => {
         if (typeof vFieldStore.scope == "string") {
             await scopeAccess(
-                prefixedCtx,
+                sufixedCtx,
                 vFieldCollectionName,
                 vFieldStore.scope,
                 params,
@@ -30,7 +30,7 @@ export const applyVField = async <Schema>(
             )
         } else {
             await search(
-                prefixedCtx,
+                sufixedCtx,
                 vFieldCollectionName,
                 params,
                 subExtra,

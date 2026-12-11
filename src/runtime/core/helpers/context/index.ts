@@ -13,7 +13,7 @@ import type { CacheSearchStore } from "../../searches/store"
 import type { CacheVFieldStore } from "../../vfields/store"
 import type { getCache } from "../cache-provider"
 import type { ErrorMultiplexer } from "../../errors/multiplexer"
-import { prefixPath } from "../../errors/internal"
+import { sufixPath } from "../../errors/internal"
 
 export interface CacheContext {
     /**
@@ -41,9 +41,9 @@ export interface CacheContext {
 
     clean(): void
 
-    prefixSubErrorsWith(
-        prefix: string,
-        subActions: (prefixedCacheContext: CacheContext) => Promise<void>,
+    sufixSubErrorsWith(
+        sufix: string,
+        subActions: (sufixedCacheContext: CacheContext) => Promise<void>,
     ): Promise<void>
 
     getCollectionStore: <Schema>(collectionName: string) => {
@@ -89,27 +89,27 @@ export interface CacheContext {
 export const createCacheContext = (
     cache: ReturnType<typeof getCache>,
     multiplexer: ErrorMultiplexer,
-    prefix?: string,
+    sufix?: string,
 ): CacheContext => {
     const cleans: (() => void)[] = []
 
     return {
-        watch: createWatchFunction(cache, multiplexer, cleans, prefix),
-        watchList: createWatchListFunction(cache, multiplexer, cleans, prefix),
+        watch: createWatchFunction(cache, multiplexer, cleans, sufix),
+        watchList: createWatchListFunction(cache, multiplexer, cleans, sufix),
         clean: () => {
             cleans.forEach((fn) => fn())
             cleans.splice(0, cleans.length)
         },
 
-        prefixSubErrorsWith: async (
-            newPrefix: string,
-            subActions: (prefixedCacheContext: CacheContext) => Promise<void>,
+        sufixSubErrorsWith: async (
+            newSufix: string,
+            subActions: (sufixedCacheContext: CacheContext) => Promise<void>,
         ) => {
             await subActions(
                 createCacheContext(
                     cache,
                     multiplexer,
-                    prefixPath(prefix || "self", newPrefix),
+                    sufixPath(sufix || "self", newSufix),
                 ),
             )
         },

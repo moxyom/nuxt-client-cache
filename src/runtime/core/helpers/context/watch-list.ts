@@ -14,7 +14,7 @@ export interface WatchListParams<From, To> {
     from: Ref<From[]>
     onDone(newList: To[]): void
     map(item: From, subContext: CacheContext): Promise<Ref<To>>
-    errorPrefix?: { collection: string; field: string }
+    errorSufix?: { collection: string; field: string }
 }
 
 interface State<To> {
@@ -45,7 +45,7 @@ export const createWatchListFunction = (
     cache: ReturnType<typeof getCache>,
     multiplexer: ErrorMultiplexer,
     cleanFunctions: (() => void)[],
-    prefix?: string,
+    sufix?: string,
 ) => {
     return async <From, To>(params: WatchListParams<From, To>) => {
         const state: State<To> = {
@@ -87,16 +87,16 @@ export const createWatchListFunction = (
                     const subContext = createCacheContext(
                         cache,
                         multiplexer,
-                        prefix,
+                        sufix,
                     )
 
                     let valueRef: Ref<To>
                     try {
                         valueRef = await params.map(item, subContext)
                     } catch (e: unknown) {
-                        // prefix errors with the item
+                        // sufix errors with the item
                         let cacheError = anyToCacheError(e)
-                        if (prefix) cacheError = cacheError.prefix(prefix)
+                        if (sufix) cacheError = cacheError.sufix(sufix)
 
                         multiplexer.register(cacheError)
                         newCache.set(itemStr, {

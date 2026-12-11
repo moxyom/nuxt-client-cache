@@ -1,7 +1,9 @@
 <template>
     <div>
         <pre>{{
-            JSON.stringify(user instanceof MoxCacheError ? user.message : user, null, 4)
+            user instanceof MoxCacheError
+                ? user.message
+                : JSON.stringify(user, null, 4)
         }}</pre>
     </div>
 </template>
@@ -36,6 +38,6 @@ if (import.meta.client) {
         })
 
         commentCollection.unstore("c1")
-    }, 500)
+    }, 1000)
 }
 </script>

@@ -76,7 +76,7 @@ export const scopeAccess = async (
     searchParams: Record<string, unknown>,
     extras: Record<string, unknown>,
     onDone: (object: Record<string, unknown>[]) => void,
-    errorPrefix?: { collection: string; field: string },
+    errorSufix?: { collection: string; field: string },
 ) => {
     const { collectionStore, scopeStore } = ctx.getScopeStore(
         collectionName,
@@ -121,7 +121,7 @@ export const scopeAccess = async (
     })
 
     await ctx.watchList({
-        errorPrefix,
+        errorSufix,
         from: scopeEntry!.ids,
         onDone: (buildedList) => {
             const decoratedScope = decorateScope(
