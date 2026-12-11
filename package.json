@@ -1,6 +1,6 @@
 {
     "name": "@moxyom/nuxt-client-cache",
-    "version": "0.1.4-beta",
+    "version": "0.1.5-beta",
     "description": "A reactive client cache for nuxt",
     "repository": {
         "type": "git",
@@ -12,6 +12,13 @@
         ".": {
             "types": "./dist/types.d.mts",
             "import": "./dist/module.mjs"
+        },
+        "./errors": {
+            "types": "./dist/runtime/api/errors.d.ts",
+            "import": "./dist/runtime/api/errors.js"
+        },
+        "./records": {
+            "types": "./dist/runtime/api/records.d.ts"
         }
     },
     "main": "./dist/module.mjs",
