@@ -9,6 +9,6 @@
     },
     "dependencies": {
         "@moxyom/nuxt-client-cache": "file:..",
-        "nuxt": "^4.2.2"
+        "nuxt": "^4.7.1"
     }
 }

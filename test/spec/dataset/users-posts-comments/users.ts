@@ -1,4 +1,4 @@
-import { defineCollection } from "~/src/runtime/builder"
+import { defineCollection } from "~/src/runtime/core/collections/builder"
 import { postCollection } from "./posts"
 import { vi } from "vitest"
 

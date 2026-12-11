@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { useDataset } from "./dataset"
 import { usersPostsCommentsDataset } from "./dataset/users-posts-comments"
-import { NotFoundError } from "~/src/runtime/types/errors"
+import { MoxCacheNotFoundError } from "~/src/runtime/api/errors"
 
 describe("search", () => {
     const { userCollection } = useDataset(usersPostsCommentsDataset)
@@ -19,6 +19,6 @@ describe("search", () => {
     it("return the right user", async () => {
         const user = await userCollection.search({ id: "__INVALID__" })
 
-        expect(user.value).toBeInstanceOf(NotFoundError)
+        expect(user.value).toBeInstanceOf(MoxCacheNotFoundError)
     })
 })

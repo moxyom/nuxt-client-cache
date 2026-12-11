@@ -1,15 +1,20 @@
 import { watchEffect, type Ref } from "vue"
 import { createCacheContext, type CacheContext } from "."
-import { asyncWatchEffect } from "../utils/async-reactivity"
-import { anyToCacheError, type ErrorMultiplexer } from "../utils/errors"
-import { CacheError } from "../../types/errors"
-import { stableStringify } from "../utils"
-import type { getCache } from "../utils/cache-provider"
+import type { CacheError } from "../../errors/internal"
+import { isCacheError } from "../../errors/internal"
+import {
+    anyToCacheError,
+    type ErrorMultiplexer,
+} from "../../errors/multiplexer"
+import type { getCache } from "../cache-provider"
+import { asyncWatchEffect } from "../async-reactivity"
+import { stableStringify } from ".."
 
 export interface WatchListParams<From, To> {
     from: Ref<From[]>
     onDone(newList: To[]): void
     map(item: From, subContext: CacheContext): Promise<Ref<To>>
+    errorSufix?: { collection: string; field: string }
 }
 
 interface State<To> {
@@ -30,8 +35,9 @@ const clearCacheObject = (
 ) => {
     for (const entry of cache.values()) {
         entry.unwatch()
-        if (entry.content instanceof CacheError)
+        if (isCacheError(entry.content)) {
             multiplexer.unregister(entry.content)
+        }
     }
 }
 
@@ -39,6 +45,7 @@ export const createWatchListFunction = (
     cache: ReturnType<typeof getCache>,
     multiplexer: ErrorMultiplexer,
     cleanFunctions: (() => void)[],
+    sufix?: string,
 ) => {
     return async <From, To>(params: WatchListParams<From, To>) => {
         const state: State<To> = {
@@ -69,60 +76,62 @@ export const createWatchListFunction = (
                     // fill list with old value
                     // if prev entry has throw an error,
                     // the error is still in multiplexer, nothing to do
-                    if (!(entry.content instanceof CacheError))
+                    if (!isCacheError(entry.content)) {
                         state.list[itemIndex] = entry.content.value
+                    }
 
                     continue
                 }
 
-                promises.push(
-                    (async () => {
-                        const subContext = createCacheContext(
-                            cache,
-                            multiplexer,
-                        )
+                const compute = async () => {
+                    const subContext = createCacheContext(
+                        cache,
+                        multiplexer,
+                        sufix,
+                    )
 
-                        let valueRef: Ref<To>
-                        try {
-                            valueRef = await params.map(item, subContext)
-                        } catch (e: unknown) {
-                            // prefix errors with the item
-                            const cacheError = anyToCacheError(e).prefixWith(
-                                String(item),
-                            )
-                            multiplexer.register(cacheError)
-                            newCache.set(itemStr, {
-                                unwatch: subContext.clean,
-                                indexInList: itemIndex,
-                                content: cacheError,
-                            })
+                    let valueRef: Ref<To>
+                    try {
+                        valueRef = await params.map(item, subContext)
+                    } catch (e: unknown) {
+                        // sufix errors with the item
+                        let cacheError = anyToCacheError(e)
+                        if (sufix) cacheError = cacheError.sufix(sufix)
 
-                            return
-                        }
-
-                        // watch the ref returned by the map function
-                        const unwatchSetter = watchEffect(() => {
-                            const value = valueRef.value
-
-                            // if there is no entry yet, this is the first time the
-                            // value is constructed, so itemIndex is still correct
-                            // otherwise it can have change, so get it from the entry
-                            const entry = state.cache.get(itemStr)
-                            const index = entry ? entry.indexInList : itemIndex
-
-                            state.list[index] = value
-                        })
-
+                        multiplexer.register(cacheError)
                         newCache.set(itemStr, {
-                            unwatch: () => {
-                                unwatchSetter()
-                                subContext.clean()
-                            },
+                            unwatch: subContext.clean,
                             indexInList: itemIndex,
-                            content: valueRef,
+                            content: cacheError,
                         })
-                    })(),
-                )
+
+                        return
+                    }
+
+                    // watch the ref returned by the map function
+                    const unwatchSetter = watchEffect(() => {
+                        const value = valueRef.value
+
+                        // if there is no entry yet, this is the first time the
+                        // value is constructed, so itemIndex is still correct
+                        // otherwise it can have change, so get it from the entry
+                        const entry = state.cache.get(itemStr)
+                        const index = entry ? entry.indexInList : itemIndex
+
+                        state.list[index] = value
+                    })
+
+                    newCache.set(itemStr, {
+                        unwatch: () => {
+                            unwatchSetter()
+                            subContext.clean()
+                        },
+                        indexInList: itemIndex,
+                        content: valueRef,
+                    })
+                }
+
+                promises.push(compute())
             }
 
             await Promise.all(promises)

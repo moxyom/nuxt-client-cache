@@ -19,21 +19,11 @@ export default defineNuxtModule({
         addImports([
             {
                 name: "defineCollection",
-                from: resolver.resolve("./runtime/builder"),
+                from: resolver.resolve("./runtime/core/collections/builder"),
             },
             {
                 name: "shallowCollection",
-                from: resolver.resolve("./runtime/builder"),
-            },
-            {
-                name: "ScopeFor",
-                from: resolver.resolve("./runtime/types/utilities"),
-                type: true,
-            },
-            {
-                name: "RecordFor",
-                from: resolver.resolve("./runtime/types/utilities"),
-                type: true,
+                from: resolver.resolve("./runtime/core/collections/builder"),
             },
         ])
 

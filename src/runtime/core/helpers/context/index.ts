@@ -1,20 +1,19 @@
-import type { Ref } from "vue"
+import type { MaybeRef } from "vue"
 import { createWatchFunction } from "./watch"
 import { createWatchListFunction, type WatchListParams } from "./watch-list"
-import type {
-    CacheCollectionStore,
-    CacheScopeStore,
-    CacheSearchStore,
-    CacheVFieldStore,
-} from "../../types/store"
 import {
     createGetCollectionStoreFunction,
     createGetScopeStoreFunction,
     createGetSearchStoreFunction,
     createGetVFieldStoreFunction,
 } from "./store-helpers"
-import type { getCache } from "../utils/cache-provider"
-import type { ErrorMultiplexer } from "../utils/errors"
+import type { CacheCollectionStore } from "../../collections/store"
+import type { CacheScopeStore } from "../../scopes/store"
+import type { CacheSearchStore } from "../../searches/store"
+import type { CacheVFieldStore } from "../../vfields/store"
+import type { getCache } from "../cache-provider"
+import type { ErrorMultiplexer } from "../../errors/multiplexer"
+import { sufixPath } from "../../errors/internal"
 
 export interface CacheContext {
     /**
@@ -26,7 +25,7 @@ export interface CacheContext {
      * @param onchange a callback that will be run at each changes of the ref
      */
     watch<T>(
-        ref: Ref<T> | T,
+        ref: MaybeRef<T>,
         onchange: (value: T, subCacheContext: CacheContext) => Promise<void>,
     ): Promise<void>
 
@@ -41,6 +40,11 @@ export interface CacheContext {
     watchList: <From, To>(params: WatchListParams<From, To>) => Promise<void>
 
     clean(): void
+
+    sufixSubErrorsWith(
+        sufix: string,
+        subActions: (sufixedCacheContext: CacheContext) => Promise<void>,
+    ): Promise<void>
 
     getCollectionStore: <Schema>(collectionName: string) => {
         collectionStore: CacheCollectionStore<Schema>
@@ -85,15 +89,29 @@ export interface CacheContext {
 export const createCacheContext = (
     cache: ReturnType<typeof getCache>,
     multiplexer: ErrorMultiplexer,
+    sufix?: string,
 ): CacheContext => {
-    const cleanFunctions: (() => void)[] = []
+    const cleans: (() => void)[] = []
 
     return {
-        watch: createWatchFunction(cache, multiplexer, cleanFunctions),
-        watchList: createWatchListFunction(cache, multiplexer, cleanFunctions),
+        watch: createWatchFunction(cache, multiplexer, cleans, sufix),
+        watchList: createWatchListFunction(cache, multiplexer, cleans, sufix),
         clean: () => {
-            cleanFunctions.forEach((cleanFunction) => cleanFunction())
-            cleanFunctions.splice(0, cleanFunctions.length)
+            cleans.forEach((fn) => fn())
+            cleans.splice(0, cleans.length)
+        },
+
+        sufixSubErrorsWith: async (
+            newSufix: string,
+            subActions: (sufixedCacheContext: CacheContext) => Promise<void>,
+        ) => {
+            await subActions(
+                createCacheContext(
+                    cache,
+                    multiplexer,
+                    sufixPath(sufix || "self", newSufix),
+                ),
+            )
         },
 
         getCollectionStore: createGetCollectionStoreFunction(cache),

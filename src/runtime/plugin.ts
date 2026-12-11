@@ -1,12 +1,23 @@
 import { defineNuxtPlugin } from "#app"
-import { createStoreFromDefinitions } from "./definitions"
-import type { CacheCollectionStore } from "./types/store"
+import { collectionDefinitions } from "./core/collections/definition"
+import {
+    createCollectionStoreFrom,
+    type CacheCollectionStore,
+} from "./core/collections/store"
 
-export default defineNuxtPlugin(() => ({
-    provide: {
-        moxClientCache: createStoreFromDefinitions(),
-    },
-}))
+export default defineNuxtPlugin(() => {
+    // create store from définission
+    const store: Record<string, CacheCollectionStore<unknown>> = {}
+    for (const [name, definition] of Object.entries(collectionDefinitions)) {
+        store[name] = createCollectionStoreFrom(definition)
+    }
+
+    return {
+        provide: {
+            moxClientCache: store,
+        },
+    }
+})
 
 declare module "#app" {
     interface NuxtApp {

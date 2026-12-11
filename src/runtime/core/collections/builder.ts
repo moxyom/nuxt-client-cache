@@ -1,14 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 
-import { createCollection } from "./core"
-import { registerDefinition } from "./definitions"
-import type { Collection } from "./types/collection"
-import type {
-    CacheCollectionDefinition,
-    ProvidesRecord,
-} from "./types/definitions"
-import { ConfigurationError } from "./types/errors"
+import { createCollection, type Collection } from "."
+import { ConfigurationError } from "../errors/internal"
+import type { ProvidesRecord } from "../helpers"
+import {
+    registerDefinition,
+    type CacheCollectionDefinition,
+} from "./definition"
 
 class CollectionBuilder<
     Schema extends Record<string, unknown>,
@@ -281,7 +280,6 @@ class CollectionBuilder<
             }
         } else {
             throw new ConfigurationError(
-                this.collectionName,
                 `wrong configuration of virtualFields ${name}`,
             )
         }

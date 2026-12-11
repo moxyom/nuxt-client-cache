@@ -1,5 +1,7 @@
-import { InternalError } from "../../types/errors"
-import type { CacheContext } from "../context"
+import { InternalError } from "../errors/internal"
+import type { CacheContext } from "./context"
+
+export type ProvidesRecord = Record<string, object[]>
 
 /**
  * stringify with keys sorted, to compare serialization
@@ -36,21 +38,6 @@ export const stableParse = (str: string) => {
             `unable to parse the stable representation of: ${str}`,
         )
     }
-}
-
-/**
- * check if the value is a promise
- * @param value the value to be checked
- * @returns boolean, true if the value is a promise
- */
-export const isPromiseLike = <T>(
-    value: T | PromiseLike<T>,
-): value is PromiseLike<T> => {
-    return (
-        value !== null &&
-        (typeof value === "object" || typeof value === "function") &&
-        typeof (value as PromiseLike<T>).then === "function"
-    )
 }
 
 /**
