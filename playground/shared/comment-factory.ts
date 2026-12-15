@@ -17,7 +17,7 @@ const comments: Comment[] = [
     {
         id: "c2",
         writerSlug: "elisa-design",
-        postSlug: "post1",
+        postSlug: "none-existing-post",
         title: "Question",
         content: "Est-ce que tu couvres les Decorators bientôt ?",
     },
@@ -172,7 +172,7 @@ export const whereWriter = async (query: { writerSlug: string }) => {
 }
 
 export const wherePost = async (query: { postSlug: string }) => {
-    console.log("finding comment by postSlug : " + query.postSlug)
+    console.log("finding comments by postSlug : " + query.postSlug)
     return {
         ids: comments
             .filter((comment) => comment.postSlug == query.postSlug)

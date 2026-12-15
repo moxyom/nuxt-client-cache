@@ -183,8 +183,21 @@ export const findPostById = async (query: { id: string }) => {
     return null
 }
 
+export const findPostBySlug = async (query: { slug: string }) => {
+    console.log("finding post by slug : " + query.slug)
+    for (let k = 0; k < posts.length; k++) {
+        const post = posts[k]!
+
+        if (post.slug == query.slug) {
+            return { record: post }
+        }
+    }
+
+    return null
+}
+
 export const whereWriter = async (query: { writerId: string }) => {
-    console.log("finding comment by writerId : " + query.writerId)
+    console.log("finding posts by writerId : " + query.writerId)
     return {
         ids: posts
             .filter((post) => post.writer == query.writerId)

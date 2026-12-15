@@ -1,13 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 
-import { createCollection, type Collection } from "."
-import { ConfigurationError } from "../errors/internal"
-import type { ProvidesRecord } from "../helpers"
+import { createCollection, type Collection } from ".."
+import { ConfigurationError } from "../../errors/internal"
+import type { ProvidesRecord } from "../../helpers"
 import {
     registerDefinition,
     type CacheCollectionDefinition,
-} from "./definition"
+} from "../definition"
+import type { ScopeOptions } from "./scopes"
+import type {
+    VirtualFieldRecordOptions,
+    VirtualFieldScopeOptions,
+} from "./vfields"
 
 class CollectionBuilder<
     Schema extends Record<string, unknown>,
@@ -77,12 +82,11 @@ class CollectionBuilder<
             record: Schema
             provides?: Record<string, object[]>
         } | null>,
-        toParams: Name extends keyof Schema
-            ? Params extends Pick<Schema, Name>
-                ? undefined | ((o: Schema) => Params | null)
-                : (o: Schema) => Params | null
-            : (o: Schema) => Params | null,
+        ...args: Params extends Pick<Schema, Name>
+            ? [perParams?: (o: Schema) => Params | null]
+            : [perParams: (o: Schema) => Params | null]
     ) {
+        const toParams = args[0]
         this.definition.searches[name] = {
             search,
             toParams:
@@ -107,29 +111,18 @@ class CollectionBuilder<
         const FVFields extends Record<string, any>,
         const FScopes,
         const FValidationError,
-        const Nulable extends boolean,
+        const Nullable extends boolean = false,
     >(
         name: Name,
-        opt: {
-            from: Collection<
-                FSchema,
-                FSearches,
-                FVFields,
-                FScopes,
-                string,
-                unknown,
-                FValidationError
-            >
-            nullable: Nulable
-        } & (
-            | {
-                  [K in keyof FSearches]: {
-                      searchBy: K & string
-                      with: (o: Schema) => FSearches[K]
-                  }
-              }[keyof FSearches]
-            | { foreign: (o: Schema) => string }
-        ),
+        opt: VirtualFieldRecordOptions<
+            Schema,
+            FSchema,
+            FSearches,
+            FVFields,
+            FScopes,
+            FValidationError,
+            Nullable
+        >,
     ): CollectionBuilder<
         Schema,
         Searches,
@@ -139,7 +132,7 @@ class CollectionBuilder<
                 fVFields: FVFields
                 fValidationError: FValidationError
                 isScope: false
-                nullable: Nulable
+                nullable: Nullable
             }
         },
         Scopes,
@@ -155,24 +148,18 @@ class CollectionBuilder<
         const FVFields,
         const FScopes,
         const FValidationError,
+        const Nullable extends boolean = false,
     >(
         name: Name,
-        opt: {
-            from: Collection<
-                FSchema,
-                FSearches,
-                FVFields,
-                FScopes,
-                string,
-                unknown,
-                FValidationError
-            >
-        } & {
-            [S in keyof FScopes]: {
-                scope: S & string
-                with: (o: Schema) => FScopes[S]
-            }
-        }[keyof FScopes],
+        opt: VirtualFieldScopeOptions<
+            Schema,
+            FSchema,
+            FSearches,
+            FVFields,
+            FScopes,
+            FValidationError,
+            Nullable
+        >,
     ): CollectionBuilder<
         Schema,
         Searches,
@@ -182,7 +169,7 @@ class CollectionBuilder<
                 fVFields: FVFields
                 fValidationError: FValidationError
                 isScope: true
-                nullable: false
+                nullable: Nullable
             }
         },
         Scopes,
@@ -199,53 +186,32 @@ class CollectionBuilder<
         const FScopes,
         const IsScope,
         const FValidationError,
-        const Nulable extends boolean,
+        const Nullable extends boolean,
     >(
         name: Name,
-        opt: {
-            from:
-                | Collection<
-                      FSchema,
-                      FSearches,
-                      FVFields,
-                      FScopes,
-                      string,
-                      any,
-                      FValidationError
-                  >
-                | (() => Collection<
-                      FSchema,
-                      FSearches,
-                      FVFields,
-                      FScopes,
-                      string,
-                      unknown,
-                      FValidationError
-                  >)
-        } & (IsScope extends true
-            ? {
-                  [S in keyof FScopes]: {
-                      scope: S & string
-                      with: (o: Schema) => FScopes[S]
-                      nullable: Nulable
-                  }
-              }[keyof FScopes]
-            : FSearches extends Record<string, any>
-              ? | {
-                      [K in keyof FSearches]: {
-                          searchBy: K & string
-                          with: (o: Schema) => FSearches[K]
-                      }
-                  }[keyof FSearches]
-                | { foreign: (o: Schema) => string }
-              : {}),
+        opt:
+            | VirtualFieldRecordOptions<
+                  Schema,
+                  FSchema,
+                  FSearches,
+                  FVFields,
+                  FScopes,
+                  FValidationError,
+                  Nullable
+              >
+            | VirtualFieldScopeOptions<
+                  Schema,
+                  FSchema,
+                  FSearches,
+                  FVFields,
+                  FScopes,
+                  FValidationError,
+                  Nullable
+              >,
     ) {
-        const fCollection =
-            typeof opt.from == "function" ? opt.from() : opt.from
-
         // wrap foreign collection name access in a function to allow cyclic importation
-        const collection = () => (fCollection as any)._name
-        const nullable: boolean = "nullable" in opt ? opt.nullable : false
+        const collection = () => (opt.from as any)._name
+        const nullable: boolean = opt.nullable || false
 
         let entry: {
             collection: () => string
@@ -268,14 +234,11 @@ class CollectionBuilder<
                 nullable,
             }
         } else if ("foreign" in opt) {
-            const foreignCollectionIdField = (fCollection as any)
-                ._idField as string
+            const fIdField = (opt.from as any)._idField as string
 
             entry = {
                 collection,
-                toParams: (o) => ({
-                    [foreignCollectionIdField]: opt.foreign(o),
-                }),
+                toParams: (o) => ({ [fIdField]: opt.foreign(o) }),
                 nullable,
             }
         } else {
@@ -294,7 +257,7 @@ class CollectionBuilder<
                     fVFields: FVFields
                     fValidationError: FValidationError
                     isScope: IsScope
-                    nullable: Nulable
+                    nullable: Nullable
                 }
             },
             Scopes,
@@ -306,30 +269,7 @@ class CollectionBuilder<
 
     withScope<const Name extends string, const ScopeParams>(
         name: Name,
-        opt: (
-            | {
-                  fetchRange: (
-                      start: number,
-                      end: number,
-                      params: ScopeParams,
-                      extra: object,
-                  ) => Promise<{
-                      ids: string[]
-                      provides?: ProvidesRecord
-                  } | null>
-              }
-            | {
-                  fetchAll: (
-                      params: ScopeParams,
-                      extra: object,
-                  ) => Promise<{
-                      ids: string[]
-                      provides?: ProvidesRecord
-                  } | null>
-              }
-        ) & {
-            isIncluded: (object: Schema, params: ScopeParams) => boolean | null
-        },
+        opt: ScopeOptions<Schema, ScopeParams>,
     ) {
         this.definition.scopes[name] = opt as any
         return this as CollectionBuilder<

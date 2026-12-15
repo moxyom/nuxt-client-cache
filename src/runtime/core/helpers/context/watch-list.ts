@@ -14,7 +14,6 @@ export interface WatchListParams<From, To> {
     from: Ref<From[]>
     onDone(newList: To[]): void
     map(item: From, subContext: CacheContext): Promise<Ref<To>>
-    errorSufix?: { collection: string; field: string }
 }
 
 interface State<To> {

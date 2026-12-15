@@ -1,7 +1,8 @@
 export interface CacheVFieldDefinition<Schema> {
     collection: () => string
     scope?: string
-    toParams: (o: Schema) => object
+    toParams: (o: Schema) => object | null
+    nullable: boolean
 }
 
 export type CacheVFieldStore<Schema> = CacheVFieldDefinition<Schema>
