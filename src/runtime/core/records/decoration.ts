@@ -1,4 +1,4 @@
-import type { Reactive } from "vue"
+import { shallowReactive, type Reactive } from "vue"
 import type { CacheError } from "../errors/internal"
 import type { EditableFunctions } from "./editable"
 import type { CacheContext } from "../helpers/context"
@@ -25,5 +25,5 @@ export const decorateRecord = <Schema>(
     decoratedRecord.reload = createReloadFunction(collectionName, id)
     // decorateRecord.createEditadble = () => createEditable(collectionName, structuredClone(record))
 
-    return decoratedRecord
+    return shallowReactive(decoratedRecord)
 }

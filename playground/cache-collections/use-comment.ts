@@ -21,7 +21,7 @@ export const commentCollection = defineCollection<Comment>(
         from: shallowCollection<Post>("post"),
         searchBy: "slug",
         with: (c) => ({ slug: c.postSlug }),
-        nullable: false,
+        nullable: true,
     })
     .withScope("whereWriter", {
         isIncluded: (record, params) => record.writerSlug == params.writerSlug,

@@ -7,11 +7,18 @@
  * Generics names `VFields` are intended to extends `Record<string, VFieldEntry>`
  * but don't in order to **keep type details**
  */
-export interface VFieldEntry<FSchema, FVFields, FValidationError, IsScope> {
+export interface VFieldEntry<
+    FSchema,
+    FVFields,
+    FValidationError,
+    IsScope,
+    Nulable,
+> {
     fSchema: FSchema
     fVFields: FVFields
     fValidationError: FValidationError
     isScope: IsScope
+    nullable: Nulable
 }
 
 /**
@@ -28,7 +35,7 @@ export interface VFieldEntry<FSchema, FVFields, FValidationError, IsScope> {
 export type VFieldsParams<VFields> = {
     [K in keyof VFields as `with${Capitalize<K & string>}`]?:
         | boolean
-        | (VFields[K] extends VFieldEntry<any, infer FVFields, any, any>
+        | (VFields[K] extends VFieldEntry<any, infer FVFields, any, any, any>
               ? VFieldsParams<FVFields>
               : VFields[K])
 }

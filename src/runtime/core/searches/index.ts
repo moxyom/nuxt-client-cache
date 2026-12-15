@@ -49,6 +49,7 @@ export const createSearchFunction = (collectionName: string) => {
                 searchParams,
                 extras,
                 (value) => (finalObject.value = value),
+                false,
             )
         } catch (e: unknown) {
             errorMultiplexer.register(anyToCacheError(e))
@@ -75,29 +76,37 @@ export const search = async (
     collectionName: string,
     searchParams: Record<string, unknown>,
     extras: Record<string, unknown>,
-    onDone: (object: Record<string, unknown>) => void,
+    onDone: (object: Record<string, unknown> | null) => void,
+    nullable: boolean,
 ): Promise<void> => {
     const { collectionStore } = ctx.getCollectionStore(collectionName)
 
-    const maybeRefId =
-        "searchBy" in searchParams
-            ? await getIdFor(
-                  ctx,
-                  collectionName,
-                  searchParams.searchBy as string,
-                  searchParams,
-                  extras,
-              )
-            : (searchParams[collectionStore.idField] as string)
+    let maybeRefId
+    if ("searchBy" in searchParams) {
+        const params = { ...searchParams }
+        delete params.searchBy
+        maybeRefId = await getIdFor(
+            ctx,
+            collectionName,
+            searchParams.searchBy as string,
+            params,
+            extras,
+            nullable,
+        )
+    } else {
+        maybeRefId = searchParams[collectionStore.idField] as string
+    }
 
     // watch with error handling params to id association
     await ctx.watch(maybeRefId, async (id, idCtx) => {
-        // if the id is null, it means that the record have been
-        // search by a custom search and like the ref returned by
-        // getIdFor is mandatory not null at first (NotFoundError throwned)
-        // then the search params to id association have been
-        // set to null, mandatory by a record unstored
-        if (id === null) {
+        if (!id) {
+            if (nullable) return onDone(null)
+            // if the id is null, it means that the record have been
+            // search by a custom search and like the ref returned by
+            // getIdFor is mandatory not null at first if not nullable
+            // (NotFoundError throwned) then the search params to
+            // id association have been set to null,
+            // mandatory by a record unstored
             throw new NotFoundError("record have been unstored")
         }
 
@@ -181,6 +190,7 @@ export const getIdFor = async (
     searchMethod: string,
     searchParams: object,
     extras: object,
+    nullable: boolean,
 ) => {
     const { collectionStore, searchStore } = ctx.getSearchStore(
         collectionName,
@@ -205,21 +215,27 @@ export const getIdFor = async (
         () => searchStore.search(searchParams, extras),
     )
 
+    let id: string | null
     if (!ress) {
-        throw new NotFoundError(
-            `record not found (searching by '${searchMethod}')`,
-        )
+        if (!nullable) {
+            throw new NotFoundError(
+                `record not found (searching by '${searchMethod}')`,
+            )
+        }
+
+        // store null in order to reactivly
+        // update null value on later fetch
+        id = null
+    } else {
+        // store returned records
+        if (ress.provides) await handleProvides(ctx, ress.provides)
+        await store(ctx, collectionName, ress.record)
+
+        // store params to id association
+        id = (ress.record as Record<string, string>)[collectionStore.idField]!
     }
 
-    // store returned records
-    if (ress.provides) await handleProvides(ctx, ress.provides)
-    await store(ctx, collectionName, ress.record)
-
-    // store params to id association
-    const searchedRecordId = (ress.record as Record<string, string>)[
-        collectionStore.idField
-    ]!
-    const idRef = shallowRef<string | null>(searchedRecordId)
+    const idRef = shallowRef<string | null>(id)
     searchStore.index.set(paramsKey, idRef)
     return idRef
 }

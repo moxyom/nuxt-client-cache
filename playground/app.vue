@@ -1,9 +1,13 @@
 <template>
     <div>
         <pre>{{
-            user instanceof MoxCacheError
-                ? user.message
-                : JSON.stringify(user, null, 4)
+            comment instanceof MoxCacheError
+                ? comment
+                : JSON.stringify(comment, null, 4)
+        }}</pre>
+        <hr />
+        <pre>{{
+            user instanceof MoxCacheError ? user : JSON.stringify(user, null, 4)
         }}</pre>
     </div>
 </template>
@@ -18,26 +22,25 @@ const user = await userCollection.search({
     },
 })
 
-let age = 0
-if (import.meta.client) {
-    setInterval(() => {
-        age += 10
-        userCollection.store({
-            id: "u1",
-            slug: "alex-dev",
-            age,
-        })
+const comment = await commentCollection.search({
+    id: "c2",
+    withPost: true,
+})
 
-        postCollection.store({
-            id: "p3",
-            slug: "post3",
+setTimeout(() => {
+    postCollection
+        .store({
+            id: "new_id",
+            slug: "none-existing-post",
             writer: "u1",
             title: "Le futur de React",
             tags: ["react", "web"],
             img: { alt: "React atom", filename: "react.png" },
         })
+        .then()
 
-        commentCollection.unstore("c1")
-    }, 1000)
-}
+    setTimeout(() => {
+        postCollection.unstore("new_id")
+    }, 2000)
+}, 2000)
 </script>
