@@ -105,11 +105,13 @@ export const commentCollection = defineCollection<Comment>(
     .withIdField("customId")
     .withScope("wherePost", {
         fetchAll: commentsWherePost,
-        isIncluded: (c, params) => params.post.commentIds.includes(c.customId),
+        insertIf: (c, params) => params.post.commentIds.includes(c.customId),
+        orderedBy: (c1, c2) => comments.indexOf(c1) - comments.indexOf(c2),
     })
     .withScope("whereWriter", {
         fetchRange: commentsWhereWriter,
-        isIncluded: (c, params) => c.writerSlug == params.slug,
+        insertIf: (c, params) => c.writerSlug == params.slug,
+        orderedBy: (c1, c2) => comments.indexOf(c1) - comments.indexOf(c2),
     })
     .build()
 

@@ -5,8 +5,8 @@ import { binarySearch } from "../helpers/binary-search"
 import { InternalError } from "../errors/internal"
 
 export interface CacheScopeDefinition<Schema> {
-    isIncluded: (object: Schema, params: unknown) => boolean | null
-    orderBy: (o1: Schema, o2: Schema) => number
+    insertIf: (object: Schema, params: unknown) => boolean
+    orderedBy: (o1: Schema, o2: Schema) => number
     fetchRange?: (
         start: number,
         end: number,
@@ -96,8 +96,8 @@ const unstoreOldRecord = <Schema>(
 ) => {
     if (!oldRecord) return false
 
-    const included = !!scopeStore.isIncluded(oldRecord, params)
-    if (!included) return false
+    const shouldInsert = scopeStore.insertIf(oldRecord, params)
+    if (!shouldInsert) return false
 
     // coud use simple indexOf, but with large scopes binarySearch
     // is quicker even if records must be found through a Map
@@ -136,8 +136,8 @@ const storeNewRecord = <Schema>(
     record: Schema,
 ) => {
     // check if new version of the record is meant to be in the scope
-    const recordIncluded = !!scopeStore.isIncluded(record, params)
-    if (!recordIncluded) return false
+    const shouldInsert = scopeStore.insertIf(record, params)
+    if (!shouldInsert) return false
 
     // record cannot be found, like old record has been removed
     const searchResult = binarySearch(
@@ -175,6 +175,6 @@ const createCompareIdFunction = <Schema>(
     }
 
     return (id1: string, id2: string) => {
-        return scopeStore.orderBy(idToRecord(id1), idToRecord(id2))
+        return scopeStore.orderedBy(idToRecord(id1), idToRecord(id2))
     }
 }

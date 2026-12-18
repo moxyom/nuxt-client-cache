@@ -22,6 +22,13 @@ type FetchAllFunction<ScopeParams> = {
     } | null>
 }
 
-export type ScopeOptions<Schema, ScopeParams> = {
-    isIncluded: (object: Schema, params: ScopeParams) => boolean | null
-} & (FetchRangeFunction<ScopeParams> | FetchAllFunction<ScopeParams>)
+type FetchFunction<ScopeParams> =
+    FetchRangeFunction<ScopeParams> | FetchAllFunction<ScopeParams>
+
+type EmptyObjectOr<T> = T | { [K in keyof T]?: never }
+
+export type ScopeOptions<Schema, ScopeParams> = FetchFunction<ScopeParams> &
+    EmptyObjectOr<{
+        insertIf: (object: Schema, params: ScopeParams) => boolean
+        orderedBy: (o1: Schema, o2: Schema) => number
+    }>

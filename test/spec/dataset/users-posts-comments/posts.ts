@@ -137,7 +137,6 @@ const postsWhereUser = vi.fn(async (query: { id: string }) => {
 export const postCollection = defineCollection<Post>("post", findPostById)
     .withScope("whereWriter", {
         fetchAll: postsWhereUser,
-        isIncluded: (p, params) => p.writerId == params.id,
     })
     .withVirtualField("comments", {
         from: commentCollection,
