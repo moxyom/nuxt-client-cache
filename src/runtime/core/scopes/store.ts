@@ -25,14 +25,15 @@ export interface CacheScopeDefinition<Schema> {
     } | null>
 }
 
+type Status = "incomplete" | "loading" | "complete" | "not-found"
+export interface CacheScopeStoreEntry {
+    ids: ShallowRef<string[]>
+    status: Ref<Status>
+    nextStatusOnDone: Status
+}
+
 export type CacheScopeStore<Schema> = CacheScopeDefinition<Schema> & {
-    perParams: Map<
-        string,
-        {
-            ids: ShallowRef<string[]>
-            status: Ref<"incomplete" | "loading" | "complete" | "not-found">
-        }
-    >
+    perParams: Map<string, CacheScopeStoreEntry>
 }
 
 export const createScopeStoreFrom = (
@@ -51,6 +52,9 @@ export const storeRecordInScope = <Schema>(
 ) => {
     // for each dynamic params
     for (const [paramsStr, scopeData] of scopeStore.perParams.entries()) {
+        // don't try including an id in a loading scope
+        if (scopeData.status.value == "loading") continue
+
         // get an exemple params from string representation
         const params = stableParse(paramsStr)
 

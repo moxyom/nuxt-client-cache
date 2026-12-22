@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, type Ref, type ShallowRef } from "vue"
+import { computed, ref, shallowRef, type Ref } from "vue"
 import type { VFieldsParams } from "../vfields/inference"
 import type { ReturnTypeFor } from "../collections/records"
 import { decorateScope, type ScopeFunctions } from "./decoration"
@@ -79,6 +79,7 @@ export const scopeAccess = async (
     onDone: (object: Record<string, unknown>[] | null) => void,
     nullable: boolean,
 ) => {
+    const prefetch = 12
     const { collectionStore, scopeStore } = ctx.getScopeStore(
         collectionName,
         scopeName,
@@ -87,13 +88,32 @@ export const scopeAccess = async (
     const searchParamsStr = stableStringify(searchParams)
     let scopeEntry = scopeStore.perParams.get(searchParamsStr)
 
-    // if not found occurs with a nullable, to keep
-    // reactivity, entry is stored with status not found.
-    // So when another scope access is asked, refetch
-    if (!scopeEntry || scopeEntry.status.value == "not-found") {
-        const [searchFn, all] = scopeStore.fetchAll
-            ? [() => scopeStore.fetchAll!(searchParams, extras), true]
-            : [() => scopeStore.fetchRange!(0, 12, searchParams, extras), false]
+    let initNeeded: boolean
+    if (!scopeEntry) {
+        scopeEntry = {
+            ids: shallowRef([]),
+            status: ref("loading"),
+            nextStatusOnDone: "incomplete",
+        }
+
+        scopeStore.perParams.set(searchParamsStr, scopeEntry)
+        initNeeded = true
+    } else {
+        // if not found occurs with a nullable, to keep
+        // reactivity entry is stored with status not found.
+        // So when another scope access is asked, refetch
+        if (scopeEntry.status.value == "not-found") {
+            scopeEntry.status.value = "loading"
+            initNeeded = true
+        } else {
+            initNeeded = false
+        }
+    }
+
+    if (initNeeded) {
+        const searchFn = scopeStore.fetchAll
+            ? () => scopeStore.fetchAll!(searchParams, extras)
+            : () => scopeStore.fetchRange!(0, prefetch, searchParams, extras)
 
         const ress = await safeExecuteProvidedFunction(
             ctx,
@@ -101,13 +121,10 @@ export const scopeAccess = async (
             searchFn,
         )
 
-        let newEntry: {
-            ids: ShallowRef<string[]>
-            status: Ref<"incomplete" | "loading" | "complete" | "not-found">
-        }
-
         if (!ress) {
             if (!nullable) {
+                // if init needed because of nullable, reset status to not-found
+                if (scopeEntry) scopeEntry.status.value = "not-found"
                 throw new NotFoundError(
                     `records from scope '${scopeName}' not found (searching with '${searchParamsStr}')`,
                 )
@@ -115,26 +132,13 @@ export const scopeAccess = async (
 
             // store the scope as not found in order to
             // reactivly update null value on later fetch
-            newEntry = {
-                ids: shallowRef([]),
-                status: ref("not-found"),
-            }
+            scopeEntry.nextStatusOnDone = "not-found"
         } else {
             if (ress.provides) await handleProvides(ctx, ress.provides)
 
-            newEntry = {
-                ids: shallowRef(ress.ids),
-                status: ref(all ? "complete" : "incomplete"),
-            }
-        }
-
-        // update or set new entry
-        if (scopeEntry) {
-            scopeEntry.ids.value = newEntry.ids.value
-            scopeEntry.status.value = newEntry.status.value
-        } else {
-            scopeEntry = newEntry
-            scopeStore.perParams.set(searchParamsStr, newEntry)
+            const complete = scopeStore.fetchAll || ress.ids.length < prefetch
+            scopeEntry.nextStatusOnDone = complete ? "complete" : "incomplete"
+            scopeEntry.ids.value = ress.ids
         }
     }
 
@@ -150,9 +154,16 @@ export const scopeAccess = async (
     await ctx.watchList({
         from: scopeEntry!.ids,
         onDone: (buildedList) => {
+            // update status only when every record is fetched
+            // to know what status to set, nextStatusOnDone
+            // can be set from fetchNext or scopeAccess
+            scopeEntry.status.value = scopeEntry.nextStatusOnDone
+
             // if not nullable, error will be thrown in status watch
             // so if status is not found, return null
-            if (scopeEntry!.status.value == "not-found") return onDone(null)
+            if (scopeEntry.status.value == "not-found" && nullable) {
+                return onDone(null)
+            }
 
             const decoratedScope = decorateScope(
                 ctx,
