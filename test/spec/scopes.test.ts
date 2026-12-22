@@ -81,7 +81,7 @@ describe("scopes", () => {
         })
     })
 
-    // describe("non paginated", () => {})
+    describe.skip("non paginated", () => {})
 
     describe("that accept records insert", () => {
         subject(() => NoteCache.whereUser({ id: "user-0" }))
@@ -96,7 +96,6 @@ describe("scopes", () => {
                 })
 
                 if (err) throw err
-
                 await flushPromises()
             })
 
@@ -104,5 +103,29 @@ describe("scopes", () => {
                 expect(subject.value).toHaveLength(12)
             })
         })
+
+        describe("on new record is ordered before last id", () => {
+            it.beforeEach(async () => {
+                const err = await NoteCache.store({
+                    id: "note-1.5",
+                    content: "content of 1.5",
+                    directoryId: "directory-0",
+                    userId: "user-0",
+                })
+
+                if (err) throw err
+                await flushPromises()
+            })
+
+            it("update ids", ({ subject }) => {
+                expect(subject.value).toHaveLength(13)
+            })
+
+            it("insert at right place", ({ subject }) => {
+                expect(subject.value[1]).toMatchObject({ id: "note-1.5" })
+            })
+        })
     })
+
+    describe.skip("that doesn't accept record", () => {})
 })
