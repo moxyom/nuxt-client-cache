@@ -24,11 +24,9 @@ export const commentCollection = defineCollection<Comment>(
         nullable: true,
     })
     .withScope("whereWriter", {
-        isIncluded: (record, params) => record.writerSlug == params.writerSlug,
         fetchAll: whereWriter,
     })
     .withScope("wherePost", {
-        isIncluded: (record, params) => record.postSlug == params.postSlug,
         fetchAll: wherePost,
     })
     .build()

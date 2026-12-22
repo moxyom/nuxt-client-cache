@@ -1,10 +1,12 @@
-import { triggerRef, unref } from "vue"
+import { shallowRef, unref } from "vue"
 import { isCacheError, ValidationError } from "../errors/internal"
 import { createErrorMultiplexer } from "../errors/multiplexer"
 import { getCache } from "../helpers/cache-provider"
 import { createCacheContext, type CacheContext } from "../helpers/context"
 import { safeExecuteProvidedFunction } from "../errors/safe-execution"
-import { stableParse, stableStringify, type ProvidesRecord } from "../helpers"
+import type { ProvidesRecord } from "../helpers"
+import { storeRecordInScope } from "../scopes/store"
+import { storeRecordInSearch } from "../searches/store"
 
 export const createStoreFunction = <Schema>(collectionName: string) => {
     return async (record: Schema) => {
@@ -30,6 +32,7 @@ export const store = async <Schema>(
 
     const { collectionStore } = ctx.getCollectionStore<Schema>(collectionName)
 
+    // check record validity
     const errors = await safeExecuteProvidedFunction(ctx, "validate", () =>
         collectionStore.validationFunction(recordUnchecked),
     )
@@ -41,30 +44,28 @@ export const store = async <Schema>(
     const recordId = (record as any)[collectionStore.idField] as string
 
     // store record in index
-    const recordRef = collectionStore.index.setValue(recordId, record)
+    let recordRef = collectionStore.index.get(recordId)!
+    const oldRecord = recordRef?.value
+    if (recordRef) recordRef.value = record
+    else {
+        recordRef = shallowRef(record)
+        collectionStore.index.set(recordId, recordRef)
+    }
 
     // store params to id in searches store
     for (const searchStore of Object.values(collectionStore.searches)) {
-        const params = searchStore.toParams(record)
-        if (params !== null)
-            searchStore.index.setValue(stableStringify(params), recordId)
+        storeRecordInSearch<Schema>(searchStore, recordId, record, oldRecord)
     }
 
     // store scopes
     for (const scopeStore of Object.values(collectionStore.scopes)) {
-        // for each dynamic params
-        for (const [paramsStr, scopeData] of scopeStore.perParams.entries()) {
-            // get an exemple params from string representation
-            const params = stableParse(paramsStr)
-            if (scopeStore.isIncluded(record, params) !== true) continue
-
-            // TODO: add possibility to have sorted scopes and do a binary search
-            if (scopeData.ids.value.includes(recordId)) continue
-
-            // add record and trigger shallowRef scope ref
-            scopeData.ids.value.push(recordId)
-            triggerRef(scopeData.ids)
-        }
+        storeRecordInScope(
+            collectionStore,
+            scopeStore,
+            recordId,
+            record,
+            oldRecord,
+        )
     }
 
     return recordRef

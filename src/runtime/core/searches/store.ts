@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { ProvidesRecord } from "../helpers"
+import { stableStringify, type ProvidesRecord } from "../helpers"
 import { DataStore } from "../helpers/data-store"
 
 export interface CacheSearchDefinition<Schema> {
@@ -14,7 +14,8 @@ export interface CacheSearchDefinition<Schema> {
 }
 
 export type CacheSearchStore<Schema> = CacheSearchDefinition<Schema> & {
-    index: DataStore<string>
+    // when a record gets updated, old search association may be invalid
+    index: DataStore<string | null>
 }
 
 export const createSearchStoreFrom = (
@@ -24,3 +25,24 @@ export const createSearchStoreFrom = (
     search: definition.search,
     toParams: definition.toParams,
 })
+
+export const storeRecordInSearch = <Schema>(
+    searchStore: CacheSearchStore<Schema>,
+    recordId: string,
+    record: Schema,
+    oldRecord: Schema | null,
+) => {
+    // unstore old value
+    if (oldRecord) {
+        const oldRecordParams = searchStore.toParams(oldRecord)
+        if (oldRecordParams !== null) {
+            searchStore.index.delete(stableStringify(oldRecordParams))
+        }
+    }
+
+    // register new value
+    const recordParams = searchStore.toParams(record)
+    if (recordParams !== null) {
+        searchStore.index.setValue(stableStringify(recordParams), recordId)
+    }
+}

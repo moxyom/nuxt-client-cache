@@ -1,6 +1,6 @@
-import { mocked as userMocked, userCollection } from "./users"
-import { mocked as postMocked, postCollection } from "./posts"
-import { mocked as commentMocked, commentCollection } from "./comments"
+import { mocked as userMocked, UserCache } from "./users"
+import { mocked as noteMocked, NoteCache } from "./notes"
+import { mocked as directoryMocked, DirectoryCache } from "./directories"
 import {
     collectionDefinitions,
     type CacheCollectionDefinition,
@@ -14,16 +14,16 @@ Object.keys(collectionDefinitions).forEach((key) => {
     delete collectionDefinitions[key]
 })
 
-export const usersPostsCommentsDataset = {
+export const notesDataset = {
     definitions: datasetDefinition,
     collections: {
-        userCollection,
-        postCollection,
-        commentCollection,
+        UserCache,
+        NoteCache,
+        DirectoryCache,
     },
     mocked: {
         ...userMocked,
-        ...postMocked,
-        ...commentMocked,
+        ...noteMocked,
+        ...directoryMocked,
     },
 }

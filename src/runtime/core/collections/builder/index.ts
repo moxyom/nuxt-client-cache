@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 
 import { createCollection, type Collection } from ".."
-import { ConfigurationError } from "../../errors/internal"
+import { ConfigurationError, InternalError } from "../../errors/internal"
 import type { ProvidesRecord } from "../../helpers"
 import {
     registerDefinition,
@@ -271,7 +271,15 @@ class CollectionBuilder<
         name: Name,
         opt: ScopeOptions<Schema, ScopeParams>,
     ) {
-        this.definition.scopes[name] = opt as any
+        const optAny = opt as any
+        if (!optAny.insertIf) optAny.insertIf = () => false
+        if (!optAny.orderedBy) {
+            optAny.orderedBy = () => {
+                throw new InternalError("orderedBy should never be called")
+            }
+        }
+
+        this.definition.scopes[name] = optAny
         return this as CollectionBuilder<
             Schema,
             Searches,
