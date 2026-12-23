@@ -114,12 +114,7 @@ const unstoreOldRecord = <Schema>(
         }),
     )
 
-    if (!searchResult.found) {
-        throw new InternalError(
-            `record with id '${recordId}' was not ` +
-                "present in a scope which included it",
-        )
-    }
+    if (!searchResult.found) return false
 
     idsRef.value.splice(searchResult.index, 1)
     return true
