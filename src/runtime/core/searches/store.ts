@@ -32,16 +32,17 @@ export const storeRecordInSearch = <Schema>(
     record: Schema,
     oldRecord: Schema | null,
 ) => {
+    const recordParams = searchStore.toParams(record)
+
     // unstore old value
     if (oldRecord) {
         const oldRecordParams = searchStore.toParams(oldRecord)
-        if (oldRecordParams !== null) {
+        if (oldRecordParams !== null && oldRecordParams != recordParams) {
             searchStore.index.delete(stableStringify(oldRecordParams))
         }
     }
 
     // register new value
-    const recordParams = searchStore.toParams(record)
     if (recordParams !== null) {
         searchStore.index.setValue(stableStringify(recordParams), recordId)
     }
